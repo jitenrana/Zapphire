@@ -1,0 +1,10 @@
+rootProject.name = 'zaphire_gradle'
+
+include 'api-gateway'
+include 'config-server'
+include 'eureka-server'
+include 'application-service'
+include 'job-service'
+include 'notification-service'
+include 'screening-service'
+include 'user-service'

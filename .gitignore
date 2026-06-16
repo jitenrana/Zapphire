@@ -1,0 +1,36 @@
+# ── Java / Maven / Gradle ──────────────────────────────
+**/target/
+**/build/
+.gradle/
+**/*.jar
+**/*.war
+**/*.class
+**/.mvn/wrapper/maven-wrapper.jar
+
+# ── Node / React ──────────────────────────────
+**/node_modules/
+zaphire_frontend/build/
+zaphire_frontend/dist/
+
+# ── Environment & Secrets ─────────────────────
+**/.env
+**/.env.local
+**/.env.production
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+
+# ── IDE ───────────────────────────────────────
+**/.idea/
+**/*.iml
+**/*.iws
+**/*.ipr
+**/.vscode/
+
+# ── Logs ──────────────────────────────────────
+**/logs/
+**/*.log
+
+# ── OS ────────────────────────────────────────
+.DS_Store
+Thumbs.db

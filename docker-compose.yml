@@ -1,0 +1,270 @@
+networks:
+  zaphire-network:
+    driver: bridge
+
+services:
+
+  # ── MySQL ──────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: zaphire-mysql2-gradle
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: zaphire
+      MYSQL_PASSWORD: zaphire123
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - zaphire-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── RabbitMQ ───────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: zaphire-rabbitmq-gradle
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    networks:
+      - zaphire-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Config Server ──────────────────────────────────────────────────
+  config-server:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: config-server/Dockerfile
+    container_name: zaphire-config-server-gradle
+    restart: always
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./zaphire_gradle/config-server/logs:/app/logs
+    networks:
+      - zaphire-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1",
+             "--spider", "http://localhost:8888/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── Eureka Server ──────────────────────────────────────────────────
+  eureka-server:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: eureka-server/Dockerfile
+    container_name: zaphire-eureka-server-gradle
+    restart: always
+    ports:
+      - "8761:8761"
+    volumes:
+      - ./zaphire_gradle/eureka-server/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1",
+             "--spider", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── API Gateway ────────────────────────────────────────────────────
+  api-gateway:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: api-gateway/Dockerfile
+    container_name: zaphire-api-gateway-gradle
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    volumes:
+      - ./zaphire_gradle/api-gateway/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+
+  # ── User Service ───────────────────────────────────────────────────
+  user-service:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: user-service/Dockerfile
+    container_name: zaphire-user-service-gradle
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/users_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    volumes:
+      - ./zaphire_gradle/user-service/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ── Job Service ────────────────────────────────────────────────────
+  job-service:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: job-service/Dockerfile
+    container_name: zaphire-job-service-gradle
+    restart: always
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/jobs_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    volumes:
+      - ./zaphire_gradle/job-service/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ── Application Service ────────────────────────────────────────────
+  application-service:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: application-service/Dockerfile
+    container_name: zaphire-application-service-gradle
+    restart: always
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/applications_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+    volumes:
+      - ./zaphire_gradle/application-service/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ── Screening Service ──────────────────────────────────────────────
+  screening-service:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: screening-service/Dockerfile
+    container_name: zaphire-screening-service-gradle
+    restart: always
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/screening_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    volumes:
+      - ./zaphire_gradle/screening-service/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ── Notification Service ───────────────────────────────────────────
+  notification-service:
+    build:
+      context: ./zaphire_gradle
+      dockerfile: notification-service/Dockerfile
+    container_name: zaphire-notification-service-gradle
+    restart: always
+    ports:
+      - "8085:8085"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+      - SPRING_MAIL_USERNAME=${GMAIL_USERNAME}
+      - SPRING_MAIL_PASSWORD=${GMAIL_APP_PASSWORD}
+    volumes:
+      - ./zaphire_gradle/notification-service/logs:/app/logs
+    networks:
+      - zaphire-network
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ── Frontend (React) ───────────────────────────────────────────────
+  zaphire-frontend:
+    build:
+      context: ./zaphire_frontend
+      dockerfile: Dockerfile
+    container_name: zaphire-frontend-gradle
+    restart: always
+    ports:
+      - "3000:80"
+    volumes:
+      - ./zaphire_frontend/logs:/var/log/nginx
+    networks:
+      - zaphire-network
+    depends_on:
+      - api-gateway
+
+volumes:
+  mysql_data:
