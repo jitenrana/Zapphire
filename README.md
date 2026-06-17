@@ -196,35 +196,35 @@ Because these are interconnected microservices, **they must be started in the fo
 
 2. **Start `config-server` (Port 8888):**
    * *Dependency:* Start first - no dependencies.
-   * Open `zaphire_gradle/config-server` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/config-server` and run: `./gradlew bootRun`
 
 3. **Start `eureka-server` (Port 8761):**
    * *Dependency:* Wait for `config-server`.
-   * Open `zaphire_gradle/eureka-server` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/eureka-server` and run: `./gradlew bootRun`
 
 4. **Start `api-gateway` (Port 8080):**
    * *Dependency:* Wait for `eureka-server`.
-   * Open `zaphire_gradle/api-gateway` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/api-gateway` and run: `./gradlew bootRun`
 
 5. **Start `user-service` (Port 8081):**
    * *Dependency:* Wait for `eureka-server`.
-   * Open `zaphire_gradle/user-service` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/user-service` and run: `./gradlew bootRun`
 
 6. **Start `job-service` (Port 8082):**
    * *Dependency:* Wait for `eureka-server`.
-   * Open `zaphire_gradle/job-service` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/job-service` and run: `./gradlew bootRun`
 
 7. **Start `application-service` (Port 8083):**
    * *Dependency:* Wait for `job-service`.
-   * Open `zaphire_gradle/application-service` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/application-service` and run: `./gradlew bootRun`
 
 8. **Start `screening-service` (Port 8084):**
    * *Dependency:* Wait for `application-service`.
-   * Open `zaphire_gradle/screening-service` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/screening-service` and run: `./gradlew bootRun`
 
 9. **Start `notification-service` (Port 8085):**
    * *Dependency:* Requires RabbitMQ running.
-   * Open `zaphire_gradle/notification-service` and run: `./gradlew bootRun`
+   * Open `zaphire_backend/notification-service` and run: `./gradlew bootRun`
 
 10. **Start React Frontend:**
    * Open `zaphire_frontend`.

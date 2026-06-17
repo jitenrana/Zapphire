@@ -1,4 +1,4 @@
-rootProject.name = 'zaphire_gradle'
+rootProject.name = 'zaphire_backend'
 
 include 'api-gateway'
 include 'config-server'

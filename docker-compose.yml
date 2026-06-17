@@ -48,14 +48,14 @@ services:
   # ── Config Server ──────────────────────────────────────────────────
   config-server:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: config-server/Dockerfile
     container_name: zaphire-config-server-gradle
     restart: always
     ports:
       - "8888:8888"
     volumes:
-      - ./zaphire_gradle/config-server/logs:/app/logs
+      - ./zaphire_backend/config-server/logs:/app/logs
     networks:
       - zaphire-network
     healthcheck:
@@ -68,14 +68,14 @@ services:
   # ── Eureka Server ──────────────────────────────────────────────────
   eureka-server:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: eureka-server/Dockerfile
     container_name: zaphire-eureka-server-gradle
     restart: always
     ports:
       - "8761:8761"
     volumes:
-      - ./zaphire_gradle/eureka-server/logs:/app/logs
+      - ./zaphire_backend/eureka-server/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -91,7 +91,7 @@ services:
   # ── API Gateway ────────────────────────────────────────────────────
   api-gateway:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: api-gateway/Dockerfile
     container_name: zaphire-api-gateway-gradle
     restart: always
@@ -100,7 +100,7 @@ services:
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
     volumes:
-      - ./zaphire_gradle/api-gateway/logs:/app/logs
+      - ./zaphire_backend/api-gateway/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -110,7 +110,7 @@ services:
   # ── User Service ───────────────────────────────────────────────────
   user-service:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: user-service/Dockerfile
     container_name: zaphire-user-service-gradle
     restart: always
@@ -126,7 +126,7 @@ services:
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
     volumes:
-      - ./zaphire_gradle/user-service/logs:/app/logs
+      - ./zaphire_backend/user-service/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -140,7 +140,7 @@ services:
   # ── Job Service ────────────────────────────────────────────────────
   job-service:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: job-service/Dockerfile
     container_name: zaphire-job-service-gradle
     restart: always
@@ -156,7 +156,7 @@ services:
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
     volumes:
-      - ./zaphire_gradle/job-service/logs:/app/logs
+      - ./zaphire_backend/job-service/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -170,7 +170,7 @@ services:
   # ── Application Service ────────────────────────────────────────────
   application-service:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: application-service/Dockerfile
     container_name: zaphire-application-service-gradle
     restart: always
@@ -188,7 +188,7 @@ services:
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
     volumes:
-      - ./zaphire_gradle/application-service/logs:/app/logs
+      - ./zaphire_backend/application-service/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -202,7 +202,7 @@ services:
   # ── Screening Service ──────────────────────────────────────────────
   screening-service:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: screening-service/Dockerfile
     container_name: zaphire-screening-service-gradle
     restart: always
@@ -213,8 +213,10 @@ services:
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
     volumes:
-      - ./zaphire_gradle/screening-service/logs:/app/logs
+      - ./zaphire_backend/screening-service/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
@@ -226,7 +228,7 @@ services:
   # ── Notification Service ───────────────────────────────────────────
   notification-service:
     build:
-      context: ./zaphire_gradle
+      context: ./zaphire_backend
       dockerfile: notification-service/Dockerfile
     container_name: zaphire-notification-service-gradle
     restart: always
@@ -241,7 +243,7 @@ services:
       - SPRING_MAIL_USERNAME=${GMAIL_USERNAME}
       - SPRING_MAIL_PASSWORD=${GMAIL_APP_PASSWORD}
     volumes:
-      - ./zaphire_gradle/notification-service/logs:/app/logs
+      - ./zaphire_backend/notification-service/logs:/app/logs
     networks:
       - zaphire-network
     depends_on:
