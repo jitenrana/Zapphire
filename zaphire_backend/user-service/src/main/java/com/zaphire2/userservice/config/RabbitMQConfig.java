@@ -15,6 +15,10 @@ public class RabbitMQConfig {
             "user.deleted.queue";
     public static final String USER_DELETED_ROUTING_KEY =
             "user.deleted";
+    public static final String USER_REGISTERED_QUEUE =
+            "user.registered.queue";
+    public static final String USER_REGISTERED_ROUTING_KEY =
+            "user.registered";
 
     @Bean
     public TopicExchange exchange() {
@@ -27,11 +31,24 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue userRegisteredQueue() {
+        return new Queue(USER_REGISTERED_QUEUE, true);
+    }
+
+    @Bean
     public Binding userDeletedBinding(
             Queue userDeletedQueue, TopicExchange exchange) {
         return BindingBuilder.bind(userDeletedQueue)
                 .to(exchange)
                 .with(USER_DELETED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding userRegisteredBinding(
+            Queue userRegisteredQueue, TopicExchange exchange) {
+        return BindingBuilder.bind(userRegisteredQueue)
+                .to(exchange)
+                .with(USER_REGISTERED_ROUTING_KEY);
     }
 
     @Bean

@@ -81,25 +81,41 @@ public class ApplicationController implements ApplicationApi {
     @Override
     public ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getApplicationsByJob(
             Long jobId,
+            String requesterEmail,
             String role,
             int page,
             int size) {
         log.info("GET /api/applications/job/{}", jobId);
         return ResponseEntity.ok(ApiResponse.success("Applications fetched",
-                applicationService.getApplicationsByJob(jobId, role, page, size)));
+                applicationService.getApplicationsByJob(
+                        jobId, requesterEmail, role, page, size)));
     }
 
     @Override
     public ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getByStatus(
             Long jobId,
             ApplicationStatus status,
+            String requesterEmail,
             String role,
             int page,
             int size) {
         log.info("GET /api/applications/job/{}/status/{}", jobId, status);
         return ResponseEntity.ok(ApiResponse.success("Filtered applications",
                 applicationService.getApplicationsByStatus(
-                        jobId, status, role, page, size)));
+                        jobId, status, requesterEmail, role, page, size)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getRecruiterApplications(
+            String recruiterEmail,
+            String role,
+            ApplicationStatus status,
+            int page,
+            int size) {
+        log.info("GET /api/applications/recruiter for: {}", recruiterEmail);
+        return ResponseEntity.ok(ApiResponse.success("Recruiter applications fetched",
+                applicationService.getRecruiterApplications(
+                        recruiterEmail, role, status, page, size)));
     }
 
     @Override
@@ -116,10 +132,12 @@ public class ApplicationController implements ApplicationApi {
     public ResponseEntity<ApiResponse<ApplicationResponse>> updateStatus(
             Long id,
             UpdateStatusRequest request,
+            String actorEmail,
             String role) {
         log.info("PATCH /api/applications/{}/status", id);
         return ResponseEntity.ok(ApiResponse.success("Status updated",
-                applicationService.updateApplicationStatus(id, request, role)));
+                applicationService.updateApplicationStatus(
+                        id, request, actorEmail, role)));
     }
 
     @Override
@@ -133,33 +151,137 @@ public class ApplicationController implements ApplicationApi {
 
     @Override
     public ResponseEntity<ApiResponse<Long>> countApplications(
-            Long jobId) {
+            Long jobId,
+            String requesterEmail,
+            String role) {
         log.info("GET /api/applications/job/{}/count", jobId);
         return ResponseEntity.ok(ApiResponse.success("Count fetched",
-                applicationService.countApplicationsByJob(jobId)));
+                applicationService.countApplicationsByJob(
+                        jobId, requesterEmail, role)));
     }
 
     @Override
     public ResponseEntity<ApiResponse<?>> getResume(
             Long applicationId,
             String role,
-            String adminEmail) {
+            String requesterEmail) {
 
-        log.info("GET /api/applications/{}/resume by admin: {}",
-                applicationId, adminEmail);
-
-        if (!"ADMIN".equals(role)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(ApiResponse.error(
-                            "Only admins can access resumes"));
-        }
+        log.info("GET /api/applications/{}/resume by: {}",
+                applicationId, requesterEmail);
 
         Map<String, String> result =
-                applicationService.getResumeUrl(applicationId, role);
+                applicationService.getResumeUrl(
+                        applicationId, requesterEmail, role);
 
         return ResponseEntity.ok(
                 ApiResponse.success(
                         "Pre-signed resume URL generated successfully",
                         result));
     }
-}
+
+    @Override
+    public ResponseEntity<ApiResponse<InterviewResponse>> scheduleInterview(
+            Long applicationId,
+            InterviewRequest request,
+            String actorEmail,
+            String role) {
+        log.info("POST /api/applications/{}/interviews by {}",
+                applicationId, actorEmail);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(
+                        "Interview scheduled",
+                        applicationService.scheduleInterview(
+                                applicationId, request, actorEmail, role)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<Page<InterviewResponse>>> getInterviews(
+            Long applicationId,
+            String requesterEmail,
+            String role,
+            int page,
+            int size) {
+        log.info("GET /api/applications/{}/interviews", applicationId);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Interviews fetched",
+                applicationService.getInterviews(
+                        applicationId, requesterEmail, role, page, size)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<InterviewResponse>> updateInterviewStatus(
+            Long interviewId,
+            UpdateInterviewStatusRequest request,
+            String actorEmail,
+            String role) {
+        log.info("PATCH /api/applications/interviews/{}", interviewId);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Interview updated",
+                applicationService.updateInterviewStatus(
+                        interviewId, request, actorEmail, role)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<Page<ApplicationActivityResponse>>> getActivity(
+            Long applicationId,
+            String requesterEmail,
+            String role,
+            int page,
+            int size) {
+        log.info("GET /api/applications/{}/activity", applicationId);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Activity fetched",
+                applicationService.getActivity(
+                        applicationId, requesterEmail, role, page, size)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<SavedJobResponse>> saveJob(
+            Long jobId,
+            String candidateEmail,
+            String role) {
+        if (!"JOB_SEEKER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only job seekers can save jobs"));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(applicationService.saveJob(jobId, candidateEmail));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<Page<SavedJobResponse>>> getSavedJobs(
+            String candidateEmail,
+            String role,
+            int page,
+            int size) {
+        if (!"JOB_SEEKER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only job seekers can view saved jobs"));
+        }
+        return ResponseEntity.ok(ApiResponse.success(
+                "Saved jobs fetched",
+                applicationService.getSavedJobs(candidateEmail, page, size)));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<Void>> removeSavedJob(
+            Long jobId,
+            String candidateEmail,
+            String role) {
+        if (!"JOB_SEEKER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Only job seekers can remove saved jobs"));
+        }
+        return ResponseEntity.ok(
+                applicationService.removeSavedJob(jobId, candidateEmail));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<PipelineSummaryResponse>> getPipelineSummary(
+            String recruiterEmail,
+            String role) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Pipeline summary fetched",
+                applicationService.getPipelineSummary(recruiterEmail, role)));
+    }
+}

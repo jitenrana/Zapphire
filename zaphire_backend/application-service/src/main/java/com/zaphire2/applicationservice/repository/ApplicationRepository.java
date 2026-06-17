@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -18,11 +19,21 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     // Check duplicate application
     boolean existsByJobIdAndApplicantEmail(Long jobId, String applicantEmail);
 
+    Optional<Application> findByJobIdAndApplicantEmail(Long jobId,
+                                                       String applicantEmail);
+
     // Get all applications for a job (Admin)
     Page<Application> findByJobId(Long jobId, Pageable pageable);
 
     // Get all applications by a user
     Page<Application> findByApplicantEmail(String email, Pageable pageable);
+
+    Page<Application> findByRecruiterEmail(String recruiterEmail,
+                                           Pageable pageable);
+
+    Page<Application> findByRecruiterEmailAndStatus(String recruiterEmail,
+                                                    ApplicationStatus status,
+                                                    Pageable pageable);
 
     // Get applications by status for a job
     Page<Application> findByJobIdAndStatus(Long jobId,
@@ -43,4 +54,11 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     // Count applications per job
     long countByJobId(Long jobId);
+
+    List<Application> findAllByJobId(Long jobId);
+
+    long countByRecruiterEmail(String recruiterEmail);
+
+    long countByRecruiterEmailAndStatus(String recruiterEmail,
+                                        ApplicationStatus status);
 }

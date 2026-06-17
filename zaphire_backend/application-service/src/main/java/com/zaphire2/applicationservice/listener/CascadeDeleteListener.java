@@ -1,6 +1,7 @@
 package com.zaphire2.applicationservice.listener;
 
 import com.zaphire2.applicationservice.config.RabbitMQConfig;
+import com.zaphire2.applicationservice.event.JobClosedEvent;
 import com.zaphire2.applicationservice.event.JobDeletedEvent;
 import com.zaphire2.applicationservice.event.UserDeletedEvent;
 import com.zaphire2.applicationservice.service.ApplicationService;
@@ -44,6 +45,23 @@ public class CascadeDeleteListener {
                     event.getJobId());
         } catch (Exception e) {
             log.error("Failed to cascade delete for job {}: {}",
+                    event.getJobId(), e.getMessage());
+        }
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.JOB_CLOSED_QUEUE)
+    public void handleJobClosed(JobClosedEvent event) {
+        log.info("Received JobClosedEvent for job: {}",
+                event.getJobId());
+        try {
+            applicationService.closeApplicationsByJob(
+                    event.getJobId(),
+                    event.getJobTitle(),
+                    event.getCompanyName());
+            log.info("Updated applications for closed job: {}",
+                    event.getJobId());
+        } catch (Exception e) {
+            log.error("Failed to process job close for {}: {}",
                     event.getJobId(), e.getMessage());
         }
     }

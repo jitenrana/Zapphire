@@ -3,7 +3,9 @@ package com.zaphire2.jobservice.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zaphire2.jobservice.dto.JobPostingRequest;
 import com.zaphire2.jobservice.dto.JobPostingResponse;
+import com.zaphire2.jobservice.enums.EmploymentType;
 import com.zaphire2.jobservice.enums.JobStatus;
+import com.zaphire2.jobservice.enums.WorkMode;
 import com.zaphire2.jobservice.exception.GlobalExceptionHandler;
 import com.zaphire2.jobservice.exception.JobNotFoundException;
 import com.zaphire2.jobservice.exception.UnauthorizedActionException;
@@ -44,19 +46,37 @@ class JobControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockResponse = new JobPostingResponse(
-                1L, "Java Developer", "Spring Boot required",
-                "Hyderabad", "Engineering", "Java, Spring Boot",
-                2, JobStatus.OPEN, "admin@zaphire.com",
-                LocalDateTime.now(), null);
+        mockResponse = JobPostingResponse.builder()
+                .id(1L)
+                .title("Java Developer")
+                .summary("Build backend hiring workflows")
+                .description("Spring Boot required")
+                .companyName("ZapHire")
+                .location("Hyderabad")
+                .department("Engineering")
+                .requiredSkills("Java, Spring Boot")
+                .preferredSkills("Docker, AWS")
+                .experienceRequired(2)
+                .employmentType(EmploymentType.FULL_TIME)
+                .workMode(WorkMode.HYBRID)
+                .status(JobStatus.OPEN)
+                .postedBy("admin@zaphire.com")
+                .createdAt(LocalDateTime.now())
+                .build();
 
         mockRequest = new JobPostingRequest();
         mockRequest.setTitle("Java Developer");
+        mockRequest.setSummary("Build backend hiring workflows");
         mockRequest.setDescription("Spring Boot required");
+        mockRequest.setCompanyName("ZapHire");
         mockRequest.setLocation("Hyderabad");
         mockRequest.setDepartment("Engineering");
         mockRequest.setRequiredSkills("Java, Spring Boot");
+        mockRequest.setPreferredSkills("Docker, AWS");
         mockRequest.setExperienceRequired(2);
+        mockRequest.setEmploymentType(EmploymentType.FULL_TIME);
+        mockRequest.setWorkMode(WorkMode.HYBRID);
+        mockRequest.setStatus(JobStatus.OPEN);
     }
 
     @Test

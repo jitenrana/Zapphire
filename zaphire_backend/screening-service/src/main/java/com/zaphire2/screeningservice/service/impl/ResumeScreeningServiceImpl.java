@@ -12,7 +12,9 @@ import com.zaphire2.screeningservice.service.ResumeTextExtractor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -49,24 +51,21 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     @Override
     @Transactional
     public ScreeningResultResponse screenResume(Long applicationId,
-                                                String adminEmail) {
+                                                String requesterEmail,
+                                                String role) {
         log.info("Starting screening for application ID: {}",
                 applicationId);
 
-        if (screeningResultRepository
-                .existsByApplicationId(applicationId)) {
+        if (screeningResultRepository.existsByApplicationId(applicationId)) {
             log.info("Application {} already screened, " +
                     "returning existing result", applicationId);
             return toResponse(screeningResultRepository
                     .findByApplicationId(applicationId).get());
         }
 
-        log.info("Fetching application details for ID: {}",
-                applicationId);
         ApiResponse<ApplicationResponse> appResponse =
                 applicationServiceClient.getApplicationById(
-                        applicationId, adminEmail, "ADMIN");
-
+                        applicationId, requesterEmail, role);
         ApplicationResponse application = appResponse.getData();
         if (application == null) {
             log.error("Application not found: {}", applicationId);
@@ -74,24 +73,14 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                     "Application not found: " + applicationId);
         }
 
+        JobResponse job = authorizeJobAccess(application.getJobId(),
+                requesterEmail, role);
+
         if (application.getResumeUrl() == null
                 || application.getResumeUrl().isEmpty()) {
             log.error("No resume for application: {}", applicationId);
             throw new ScreeningException(
                     "No resume uploaded for this application");
-        }
-
-        log.info("Fetching job details for ID: {}",
-                application.getJobId());
-        ApiResponse<JobResponse> jobResponse =
-                jobServiceClient.getJobById(
-                        application.getJobId(), adminEmail, "ADMIN");
-
-        JobResponse job = jobResponse.getData();
-        if (job == null) {
-            log.error("Job not found: {}", application.getJobId());
-            throw new ResourceNotFoundException(
-                    "Job not found: " + application.getJobId());
         }
 
         log.info("Downloading resume from S3: {}",
@@ -111,11 +100,14 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
         ScreeningScore score = calculateScore(
                 resumeText,
                 job.getRequiredSkills(),
+                job.getPreferredSkills(),
                 job.getExperienceRequired(),
                 application.getTotalExperience());
 
         ScreeningResult.ScreeningStatus status =
                 determineStatus(score.totalScore);
+        String recommendation = buildRecommendation(
+                score, status, job.getPreferredSkills());
 
         ScreeningResult result = ScreeningResult.builder()
                 .applicationId(applicationId)
@@ -126,6 +118,7 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                 .resumeFileName(application.getResumeFileName() != null
                         ? application.getResumeFileName() : "resume")
                 .skillsScore(score.skillsScore)
+                .preferredSkillsScore(score.preferredSkillsScore)
                 .experienceScore(score.experienceScore)
                 .keywordsScore(score.keywordsScore)
                 .totalScore(score.totalScore)
@@ -134,10 +127,12 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                 .extractedExperience(score.extractedExperience)
                 .jobRequiredSkills(job.getRequiredSkills())
                 .jobRequiredExperience(job.getExperienceRequired())
+                .recommendation(recommendation)
                 .screeningStatus(status)
                 .build();
 
         ScreeningResult saved = screeningResultRepository.save(result);
+        syncApplicationStatus(saved, requesterEmail, role);
         log.info("Screening saved — application: {}, score: {}, " +
                         "status: {}", applicationId,
                 score.totalScore, status);
@@ -150,16 +145,18 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     public Page<ScreeningResultResponse> screenAllForJob(
             Long jobId,
             List<Long> applicationIds,
-            String adminEmail,
+            String requesterEmail,
+            String role,
             int page, int size) {
 
+        authorizeJobAccess(jobId, requesterEmail, role);
         log.info("Screening {} applications for job {}",
                 applicationIds.size(), jobId);
 
         for (Long appId : applicationIds) {
             try {
                 log.info("Screening application: {}", appId);
-                screenResume(appId, adminEmail);
+                screenResume(appId, requesterEmail, role);
             } catch (Exception e) {
                 log.error("Failed to screen application {}: {}",
                         appId, e.getMessage());
@@ -176,14 +173,11 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     @Override
     @Transactional(readOnly = true)
     public Page<ScreeningResultResponse> getRankedCandidates(
-            Long jobId, int page, int size, String role) {
+            Long jobId, int page, int size,
+            String requesterEmail, String role) {
         log.info("Fetching ranked candidates for job: {} " +
                 "page: {} size: {}", jobId, page, size);
-
-        if (!"ADMIN".equals(role)) {
-            throw new ScreeningException(
-                    "Only admins can view screening results");
-        }
+        authorizeJobAccess(jobId, requesterEmail, role);
 
         Pageable pageable = PageRequest.of(page, size);
         Page<ScreeningResultResponse> results =
@@ -201,15 +195,12 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     @Transactional(readOnly = true)
     public Page<ScreeningResultResponse> getTopCandidates(
             Long jobId, Double minScore,
-            int page, int size, String role) {
+            int page, int size,
+            String requesterEmail, String role) {
         log.info("Fetching top candidates for job: {} " +
                         "minScore: {} page: {} size: {}",
                 jobId, minScore, page, size);
-
-        if (!"ADMIN".equals(role)) {
-            throw new ScreeningException(
-                    "Only admins can view screening results");
-        }
+        authorizeJobAccess(jobId, requesterEmail, role);
 
         Pageable pageable = PageRequest.of(page, size);
         Page<ScreeningResultResponse> results =
@@ -225,14 +216,19 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     @Override
     @Transactional(readOnly = true)
     public ScreeningResultResponse getByApplicationId(
-            Long applicationId, String role) {
+            Long applicationId,
+            String requesterEmail,
+            String role) {
         log.info("Fetching screening result for application: {}",
                 applicationId);
-
-        if (!"ADMIN".equals(role)) {
-            throw new ScreeningException(
-                    "Only admins can view screening results");
+        ApplicationResponse application = applicationServiceClient
+                .getApplicationById(applicationId, requesterEmail, role)
+                .getData();
+        if (application == null) {
+            throw new ResourceNotFoundException(
+                    "Application not found: " + applicationId);
         }
+        authorizeJobAccess(application.getJobId(), requesterEmail, role);
 
         return screeningResultRepository
                 .findByApplicationId(applicationId)
@@ -251,14 +247,12 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
     public Page<ScreeningResultResponse> getByStatus(
             Long jobId,
             ScreeningResult.ScreeningStatus status,
-            int page, int size, String role) {
+            int page, int size,
+            String requesterEmail,
+            String role) {
         log.info("Fetching {} candidates for job: {} " +
                 "page: {} size: {}", status, jobId, page, size);
-
-        if (!"ADMIN".equals(role)) {
-            throw new ScreeningException(
-                    "Only admins can view screening results");
-        }
+        authorizeJobAccess(jobId, requesterEmail, role);
 
         Pageable pageable = PageRequest.of(page, size);
         Page<ScreeningResultResponse> results =
@@ -274,7 +268,10 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
 
     @Override
     @Transactional(readOnly = true)
-    public long countByJobId(Long jobId) {
+    public long countByJobId(Long jobId,
+                             String requesterEmail,
+                             String role) {
+        authorizeJobAccess(jobId, requesterEmail, role);
         long count = screeningResultRepository.countByJobId(jobId);
         log.info("Total screened for job {}: {}", jobId, count);
         return count;
@@ -313,6 +310,7 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
 
     private ScreeningScore calculateScore(String resumeText,
                                           String requiredSkills,
+                                          String preferredSkills,
                                           int requiredExperience,
                                           Integer candidateExperience) {
         log.info("Calculating score — required skills: {}, " +
@@ -320,38 +318,46 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                 requiredSkills, requiredExperience);
 
         SkillsResult skillsResult =
-                calculateSkillsScore(resumeText, requiredSkills);
+                calculateSkillsScore(resumeText, requiredSkills, 50.0);
+        SkillsResult preferredSkillsResult =
+                calculateSkillsScore(resumeText, preferredSkills, 15.0);
         ExperienceResult expResult = calculateExperienceScore(
                 resumeText, requiredExperience, candidateExperience);
         KeywordsResult keywordsResult =
                 calculateKeywordsScore(resumeText);
 
         double total = skillsResult.score
+                + preferredSkillsResult.score
                 + expResult.score
                 + keywordsResult.score;
         total = Math.min(total, 100.0);
         total = Math.round(total * 10.0) / 10.0;
 
-        log.info("Final score breakdown — Skills: {}/50, " +
-                        "Experience: {}/30, Keywords: {}/20, Total: {}/100",
-                skillsResult.score, expResult.score,
+        log.info("Final score breakdown — Required: {}/50, Preferred: {}/15, " +
+                        "Experience: {}/20, Keywords: {}/15, Total: {}/100",
+                skillsResult.score, preferredSkillsResult.score,
+                expResult.score,
                 keywordsResult.score, total);
 
         return new ScreeningScore(
                 skillsResult.score,
+                preferredSkillsResult.score,
                 expResult.score,
                 keywordsResult.score,
                 total,
                 skillsResult.matchedSkills,
                 keywordsResult.matchedKeywords,
-                expResult.extractedExperience);
+                expResult.extractedExperience,
+                skillsResult.totalSkills,
+                skillsResult.matchedCount);
     }
 
     private SkillsResult calculateSkillsScore(String resumeText,
-                                              String requiredSkills) {
+                                              String requiredSkills,
+                                              double maxScore) {
         if (requiredSkills == null || requiredSkills.isEmpty()) {
             log.warn("No required skills defined for job");
-            return new SkillsResult(0, "");
+            return new SkillsResult(0, "", 0, 0);
         }
 
         String[] skills = requiredSkills.toLowerCase().split("[,;]");
@@ -370,14 +376,16 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
 
         double score = total > 0
                 ? Math.round(((double) matched / total)
-                * 50.0 * 10.0) / 10.0
+                * maxScore * 10.0) / 10.0
                 : 0;
 
-        log.info("Skills scoring: {}/{} matched → {}/50",
-                matched, total, score);
+        log.info("Skills scoring: {}/{} matched → {}/{}",
+                matched, total, score, maxScore);
 
         return new SkillsResult(score,
-                String.join(", ", matchedList));
+                String.join(", ", matchedList),
+                total,
+                matched);
     }
 
     private ExperienceResult calculateExperienceScore(
@@ -391,19 +399,19 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
 
         double score;
         if (requiredExperience == 0) {
-            score = 30.0;
+            score = 20.0;
         } else if (experience >= requiredExperience) {
-            score = 30.0;
+            score = 20.0;
         } else if (experience > 0) {
             score = Math.round(
                     ((double) experience / requiredExperience)
-                            * 30.0 * 10.0) / 10.0;
+                            * 20.0 * 10.0) / 10.0;
         } else {
             score = 0;
         }
 
         log.info("Experience scoring: required={}, candidate={} " +
-                "→ {}/30", requiredExperience, experience, score);
+                "→ {}/20", requiredExperience, experience, score);
 
         return new ExperienceResult(score, experience);
     }
@@ -447,10 +455,10 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
 
         double score = Math.min(
                 Math.round(((double) matched / 10.0)
-                        * 20.0 * 10.0) / 10.0,
-                20.0);
+                        * 15.0 * 10.0) / 10.0,
+                15.0);
 
-        log.info("Keywords scoring: {}/{} matched → {}/20",
+        log.info("Keywords scoring: {}/{} matched → {}/15",
                 matched, TECH_KEYWORDS.size(), score);
 
         return new KeywordsResult(score,
@@ -465,6 +473,63 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
         return ScreeningResult.ScreeningStatus.POOR;
     }
 
+    private String buildRecommendation(ScreeningScore score,
+                                       ScreeningResult.ScreeningStatus status,
+                                       String preferredSkills) {
+        if (status == ScreeningResult.ScreeningStatus.EXCELLENT) {
+            return "Strong fit. Consider moving directly to recruiter discussion or interview.";
+        }
+        if (status == ScreeningResult.ScreeningStatus.GOOD) {
+            return "Good fit. Candidate covers most must-have skills and should be reviewed for shortlist.";
+        }
+        if (status == ScreeningResult.ScreeningStatus.AVERAGE) {
+            return "Partial fit. Candidate may need manual review for missing core skills or lower experience.";
+        }
+        return "Weak fit based on the current job requirements. Consider rejecting or holding for future roles.";
+    }
+
+    private void syncApplicationStatus(ScreeningResult result,
+                                       String requesterEmail,
+                                       String role) {
+        String status = (result.getScreeningStatus() == ScreeningResult.ScreeningStatus.EXCELLENT
+                || result.getScreeningStatus() == ScreeningResult.ScreeningStatus.GOOD)
+                ? "SHORTLISTED"
+                : "SCREENING_COMPLETED";
+
+        applicationServiceClient.updateApplicationStatus(
+                result.getApplicationId(),
+                new UpdateStatusRequest(
+                        status,
+                        result.getRecommendation() + " (Score: "
+                                + result.getTotalScore() + ")",
+                        result.getTotalScore()
+                ),
+                requesterEmail,
+                role
+        );
+    }
+
+    private JobResponse authorizeJobAccess(Long jobId,
+                                           String requesterEmail,
+                                           String role) {
+        JobResponse job = jobServiceClient.getJobById(
+                jobId, requesterEmail, role).getData();
+        if (job == null) {
+            throw new ResourceNotFoundException(
+                    "Job not found: " + jobId);
+        }
+        if ("RECRUITER".equals(role)
+                && !requesterEmail.equalsIgnoreCase(job.getPostedBy())) {
+            throw new ScreeningException(
+                    "You do not have access to this job's screening results");
+        }
+        if (!"ADMIN".equals(role) && !"RECRUITER".equals(role)) {
+            throw new ScreeningException(
+                    "Only recruiters and admins can access screening results");
+        }
+        return job;
+    }
+
     private ScreeningResultResponse toResponse(ScreeningResult r) {
         return ScreeningResultResponse.builder()
                 .id(r.getId())
@@ -475,6 +540,7 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                 .resumeUrl(r.getResumeUrl())
                 .resumeFileName(r.getResumeFileName())
                 .skillsScore(r.getSkillsScore())
+                .preferredSkillsScore(r.getPreferredSkillsScore())
                 .experienceScore(r.getExperienceScore())
                 .keywordsScore(r.getKeywordsScore())
                 .totalScore(r.getTotalScore())
@@ -483,21 +549,27 @@ public class ResumeScreeningServiceImpl implements ResumeScreeningService {
                 .extractedExperience(r.getExtractedExperience())
                 .jobRequiredSkills(r.getJobRequiredSkills())
                 .jobRequiredExperience(r.getJobRequiredExperience())
+                .recommendation(r.getRecommendation())
                 .screeningStatus(r.getScreeningStatus())
                 .screenedAt(r.getScreenedAt())
                 .build();
     }
 
     private record ScreeningScore(double skillsScore,
+                                  double preferredSkillsScore,
                                   double experienceScore,
                                   double keywordsScore,
                                   double totalScore,
                                   String matchedSkills,
                                   String matchedKeywords,
-                                  int extractedExperience) {}
+                                  int extractedExperience,
+                                  int totalRequiredSkills,
+                                  int matchedRequiredSkills) {}
 
     private record SkillsResult(double score,
-                                String matchedSkills) {}
+                                String matchedSkills,
+                                int totalSkills,
+                                int matchedCount) {}
 
     private record ExperienceResult(double score,
                                     int extractedExperience) {}

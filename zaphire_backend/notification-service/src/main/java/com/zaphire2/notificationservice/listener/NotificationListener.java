@@ -2,6 +2,8 @@ package com.zaphire2.notificationservice.listener;
 
 import com.zaphire2.notificationservice.config.RabbitMQConfig;
 import com.zaphire2.notificationservice.event.ApplicationStatusEvent;
+import com.zaphire2.notificationservice.event.InterviewScheduledEvent;
+import com.zaphire2.notificationservice.event.UserRegisteredEvent;
 import com.zaphire2.notificationservice.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +55,45 @@ public class NotificationListener {
             log.error("Failed to process notification for " +
                             "application: {} error: {}",
                     event.getApplicationId(), e.getMessage());
+        }
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.USER_REGISTERED_QUEUE)
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        log.info("Received user registered event for: {}",
+                event.getEmail());
+        try {
+            emailService.sendWelcomeEmail(
+                    event.getEmail(),
+                    event.getName(),
+                    event.getRole(),
+                    event.getCompanyName());
+        } catch (Exception e) {
+            log.error("Failed to process welcome email for {}: {}",
+                    event.getEmail(), e.getMessage());
+        }
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.INTERVIEW_QUEUE)
+    public void handleInterviewScheduled(InterviewScheduledEvent event) {
+        log.info("Received interview event for application: {}",
+                event.getApplicationId());
+        try {
+            emailService.sendInterviewScheduled(
+                    event.getApplicantEmail(),
+                    event.getApplicantName(),
+                    event.getJobTitle(),
+                    event.getCompanyName(),
+                    event.getInterviewTitle(),
+                    event.getInterviewType(),
+                    event.getInterviewerName(),
+                    String.valueOf(event.getScheduledAt()),
+                    event.getDurationMinutes(),
+                    event.getMeetingLink(),
+                    event.getLocation());
+        } catch (Exception e) {
+            log.error("Failed to process interview email for {}: {}",
+                    event.getApplicantEmail(), e.getMessage());
         }
     }
 }

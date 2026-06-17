@@ -3,6 +3,8 @@ package com.zaphire2.jobservice.controller;
 import com.zaphire2.jobservice.dto.ApiResponse;
 import com.zaphire2.jobservice.dto.JobPostingRequest;
 import com.zaphire2.jobservice.dto.JobPostingResponse;
+import com.zaphire2.jobservice.enums.EmploymentType;
+import com.zaphire2.jobservice.enums.WorkMode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -75,13 +77,16 @@ public interface JobApi {
             @RequestParam(required = false) String location,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String department,
+            @RequestParam(required = false) EmploymentType employmentType,
+            @RequestParam(required = false) WorkMode workMode,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size);
 
     @GetMapping("/my-jobs")
-    @Operation(summary = "Get jobs posted by logged-in admin")
+    @Operation(summary = "Get jobs posted by logged-in recruiter or admin")
     ResponseEntity<ApiResponse<Page<JobPostingResponse>>> getMyJobs(
             @RequestHeader("X-Auth-User") String postedBy,
+            @RequestHeader("X-Auth-Role") String role,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size);
 }

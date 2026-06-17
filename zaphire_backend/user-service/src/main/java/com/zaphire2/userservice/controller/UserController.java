@@ -2,6 +2,7 @@ package com.zaphire2.userservice.controller;
 
 import com.zaphire2.userservice.dto.UserProfileResponse;
 import com.zaphire2.userservice.dto.UserResponse;
+import com.zaphire2.userservice.dto.UpdateProfileRequest;
 import com.zaphire2.userservice.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +47,15 @@ public class UserController implements UserApi {
         UserProfileResponse profile = userService.getProfile(email);
 
         return ResponseEntity.ok(profile);
+    }
+
+    @Override
+    public ResponseEntity<UserProfileResponse> updateMyProfile(
+            String email,
+            UpdateProfileRequest request) {
+        log.info("PATCH /api/users/me — user: {}", email);
+        return ResponseEntity.ok(
+                userService.updateProfile(email, request));
     }
 
 

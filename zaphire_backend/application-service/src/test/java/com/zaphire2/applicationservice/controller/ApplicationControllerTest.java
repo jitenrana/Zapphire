@@ -158,11 +158,12 @@ class ApplicationControllerTest {
     void getApplicationsByJob_Returns200_WhenAdmin()
             throws Exception {
         when(applicationService.getApplicationsByJob(
-                anyLong(), anyString(), anyInt(), anyInt()))
+                anyLong(), anyString(), anyString(), anyInt(), anyInt()))
                 .thenReturn(new PageImpl<>(
                         List.of(mockResponse)));
 
         mockMvc.perform(get("/api/applications/job/1")
+                        .header("X-Auth-User", "admin@zaphire.com")
                         .header("X-Auth-Role", "ADMIN")
                         .param("page", "0")
                         .param("size", "10"))
@@ -174,11 +175,12 @@ class ApplicationControllerTest {
     void getApplicationsByJob_Returns403_WhenNotAdmin()
             throws Exception {
         when(applicationService.getApplicationsByJob(
-                anyLong(), anyString(), anyInt(), anyInt()))
+                anyLong(), anyString(), anyString(), anyInt(), anyInt()))
                 .thenThrow(new UnauthorizedActionException(
-                        "Only admins can view all applications"));
+                        "Only recruiters and admins can view all applications"));
 
         mockMvc.perform(get("/api/applications/job/1")
+                        .header("X-Auth-User", "diya@gmail.com")
                         .header("X-Auth-Role", "JOB_SEEKER")
                         .param("page", "0")
                         .param("size", "10"))
@@ -220,13 +222,14 @@ class ApplicationControllerTest {
         request.setAdminRemarks("Good profile");
 
         when(applicationService.updateApplicationStatus(
-                anyLong(), any(), anyString()))
+                anyLong(), any(), anyString(), anyString()))
                 .thenReturn(mockResponse);
 
         mockMvc.perform(patch("/api/applications/1/status")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper
                                 .writeValueAsString(request))
+                        .header("X-Auth-User", "admin@zaphire.com")
                         .header("X-Auth-Role", "ADMIN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
@@ -238,14 +241,15 @@ class ApplicationControllerTest {
         request.setStatus(ApplicationStatus.SHORTLISTED);
 
         when(applicationService.updateApplicationStatus(
-                anyLong(), any(), anyString()))
+                anyLong(), any(), anyString(), anyString()))
                 .thenThrow(new UnauthorizedActionException(
-                        "Only admins can update status"));
+                        "Only recruiters and admins can update status"));
 
         mockMvc.perform(patch("/api/applications/1/status")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper
                                 .writeValueAsString(request))
+                        .header("X-Auth-User", "diya@gmail.com")
                         .header("X-Auth-Role", "JOB_SEEKER"))
                 .andExpect(status().isForbidden());
     }
@@ -265,10 +269,13 @@ class ApplicationControllerTest {
 
     @Test
     void countApplications_Returns200() throws Exception {
-        when(applicationService.countApplicationsByJob(1L))
+        when(applicationService.countApplicationsByJob(
+                1L, "admin@zaphire.com", "ADMIN"))
                 .thenReturn(5L);
 
-        mockMvc.perform(get("/api/applications/job/1/count"))
+        mockMvc.perform(get("/api/applications/job/1/count")
+                        .header("X-Auth-User", "admin@zaphire.com")
+                        .header("X-Auth-Role", "ADMIN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value(5));
     }

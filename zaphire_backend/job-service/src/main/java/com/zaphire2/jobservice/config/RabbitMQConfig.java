@@ -19,6 +19,10 @@ public class RabbitMQConfig {
             "job.deleted.queue";
     public static final String JOB_DELETED_ROUTING_KEY =
             "job.deleted";
+    public static final String JOB_CLOSED_QUEUE =
+            "job.closed.queue";
+    public static final String JOB_CLOSED_ROUTING_KEY =
+            "job.closed";
 
     @Bean
     public TopicExchange jobExchange() {
@@ -31,11 +35,24 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue jobClosedQueue() {
+        return new Queue(JOB_CLOSED_QUEUE, true);
+    }
+
+    @Bean
     public Binding jobDeletedBinding() {
         return BindingBuilder
                 .bind(jobDeletedQueue())
                 .to(jobExchange())
                 .with(JOB_DELETED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding jobClosedBinding() {
+        return BindingBuilder
+                .bind(jobClosedQueue())
+                .to(jobExchange())
+                .with(JOB_CLOSED_ROUTING_KEY);
     }
 
     @Bean

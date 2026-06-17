@@ -29,6 +29,7 @@ class NotificationListenerTest {
                 "diya@gmail.com",
                 "Diya",
                 "Java Developer",
+                "ZapHire",
                 "APPLIED",
                 null);
     }

@@ -3,6 +3,7 @@
 **/build/
 .gradle/
 **/*.jar
+!zaphire_backend/gradle/wrapper/gradle-wrapper.jar
 **/*.war
 **/*.class
 **/.mvn/wrapper/maven-wrapper.jar

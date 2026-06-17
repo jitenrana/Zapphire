@@ -15,6 +15,14 @@ public class RabbitMQConfig {
             "application.status.queue";
     public static final String STATUS_ROUTING_KEY =
             "application.status";
+    public static final String USER_REGISTERED_QUEUE =
+            "user.registered.queue";
+    public static final String USER_REGISTERED_ROUTING_KEY =
+            "user.registered";
+    public static final String INTERVIEW_QUEUE =
+            "interview.scheduled.queue";
+    public static final String INTERVIEW_ROUTING_KEY =
+            "interview.scheduled";
 
     @Bean
     public TopicExchange exchange() {
@@ -27,11 +35,37 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue userRegisteredQueue() {
+        return new Queue(USER_REGISTERED_QUEUE, true);
+    }
+
+    @Bean
+    public Queue interviewQueue() {
+        return new Queue(INTERVIEW_QUEUE, true);
+    }
+
+    @Bean
     public Binding statusBinding(Queue statusQueue,
                                  TopicExchange exchange) {
         return BindingBuilder.bind(statusQueue)
                 .to(exchange)
                 .with(STATUS_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding userRegisteredBinding(Queue userRegisteredQueue,
+                                         TopicExchange exchange) {
+        return BindingBuilder.bind(userRegisteredQueue)
+                .to(exchange)
+                .with(USER_REGISTERED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding interviewBinding(Queue interviewQueue,
+                                    TopicExchange exchange) {
+        return BindingBuilder.bind(interviewQueue)
+                .to(exchange)
+                .with(INTERVIEW_ROUTING_KEY);
     }
 
     @Bean

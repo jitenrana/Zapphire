@@ -47,6 +47,8 @@ class AuthControllerTest {
                 "mockToken",
                 "diya@gmail.com",
                 "JOB_SEEKER",
+                "Diya",
+                null,
                 "Success");
 
         registerRequest = new RegisterRequest();

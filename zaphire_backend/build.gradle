@@ -1,0 +1,14 @@
+allprojects {
+    group = "com.zaphire2"
+    version = "0.0.1-SNAPSHOT"
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+tasks.register("printModules") {
+    doLast {
+        println("Configured modules: " + subprojects*.name)
+    }
+}

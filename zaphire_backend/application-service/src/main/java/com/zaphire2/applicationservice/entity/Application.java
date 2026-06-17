@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 @Table(name = "applications", indexes = {
         @Index(name = "idx_app_job", columnList = "jobId"),
         @Index(name = "idx_app_user", columnList = "applicantEmail"),
-        @Index(name = "idx_app_status", columnList = "status")
+        @Index(name = "idx_app_status", columnList = "status"),
+        @Index(name = "idx_app_recruiter", columnList = "recruiterEmail")
 })
 @Data
 @Builder
@@ -27,10 +28,14 @@ public class Application {
     @Column(nullable = false)
     private String jobTitle;
 
-
+    @Column(nullable = false)
+    private String companyName;
 
     @Column(length = 500)
     private String applicantEmail;
+
+    @Column(nullable = false)
+    private String recruiterEmail;
 
     @Column(nullable = false)
     private String applicantName;
@@ -71,11 +76,8 @@ public class Application {
     @Column(length = 1000)
     private String resumeUrl;
 
-
-
     @Column(length = 500)
     private String resumeFileName;
-
 
     @Column(length = 1000)
     private String coverLetter;
@@ -88,16 +90,23 @@ public class Application {
     @Column
     private String adminRemarks;
 
+    @Column
+    private Double screeningScore;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime appliedAt;
 
     @Column
     private LocalDateTime updatedAt;
 
+    @Column
+    private LocalDateTime lastStageChangedAt;
+
     @PrePersist
     public void prePersist() {
         this.appliedAt = LocalDateTime.now();
         this.status = ApplicationStatus.APPLIED;
+        this.lastStageChangedAt = this.appliedAt;
     }
 
     @PreUpdate

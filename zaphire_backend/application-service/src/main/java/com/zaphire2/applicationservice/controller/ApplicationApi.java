@@ -45,19 +45,30 @@ public interface ApplicationApi {
             @RequestParam(defaultValue = "10") int size);
 
     @GetMapping("/job/{jobId}")
-    @Operation(summary = "Get all applications for a job — Admin only")
+    @Operation(summary = "Get all applications for a job — Recruiter/Admin only")
     ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getApplicationsByJob(
             @PathVariable Long jobId,
+            @RequestHeader("X-Auth-User") String requesterEmail,
             @RequestHeader("X-Auth-Role") String role,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size);
 
     @GetMapping("/job/{jobId}/status")
-    @Operation(summary = "Filter applications by status — Admin only")
+    @Operation(summary = "Filter applications by status — Recruiter/Admin only")
     ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getByStatus(
             @PathVariable Long jobId,
             @RequestParam ApplicationStatus status,
+            @RequestHeader("X-Auth-User") String requesterEmail,
             @RequestHeader("X-Auth-Role") String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size);
+
+    @GetMapping("/recruiter")
+    @Operation(summary = "Get recruiter pipeline applications")
+    ResponseEntity<ApiResponse<Page<ApplicationResponse>>> getRecruiterApplications(
+            @RequestHeader("X-Auth-User") String recruiterEmail,
+            @RequestHeader("X-Auth-Role") String role,
+            @RequestParam(required = false) ApplicationStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size);
 
@@ -69,10 +80,11 @@ public interface ApplicationApi {
             @RequestHeader("X-Auth-Role") String role);
 
     @PatchMapping("/{id}/status")
-    @Operation(summary = "Update application status — Admin only")
+    @Operation(summary = "Update application status — Recruiter/Admin only")
     ResponseEntity<ApiResponse<ApplicationResponse>> updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusRequest request,
+            @RequestHeader("X-Auth-User") String actorEmail,
             @RequestHeader("X-Auth-Role") String role);
 
     @DeleteMapping("/{id}/withdraw")
@@ -84,12 +96,76 @@ public interface ApplicationApi {
     @GetMapping("/job/{jobId}/count")
     @Operation(summary = "Count applications for a job")
     ResponseEntity<ApiResponse<Long>> countApplications(
-            @PathVariable Long jobId);
+            @PathVariable Long jobId,
+            @RequestHeader("X-Auth-User") String requesterEmail,
+            @RequestHeader("X-Auth-Role") String role);
 
     @GetMapping("/{applicationId}/resume")
-    @Operation(summary = "Get resume pre-signed URL — Admin only")
+    @Operation(summary = "Get resume pre-signed URL — Candidate/Recruiter/Admin")
     ResponseEntity<ApiResponse<?>> getResume(
             @PathVariable Long applicationId,
             @RequestHeader("X-Auth-Role") String role,
-            @RequestHeader("X-Auth-User") String adminEmail);
+            @RequestHeader("X-Auth-User") String requesterEmail);
+
+    @PostMapping("/{applicationId}/interviews")
+    @Operation(summary = "Schedule interview — Recruiter/Admin only")
+    ResponseEntity<ApiResponse<InterviewResponse>> scheduleInterview(
+            @PathVariable Long applicationId,
+            @Valid @RequestBody InterviewRequest request,
+            @RequestHeader("X-Auth-User") String actorEmail,
+            @RequestHeader("X-Auth-Role") String role);
+
+    @GetMapping("/{applicationId}/interviews")
+    @Operation(summary = "Get interviews for an application")
+    ResponseEntity<ApiResponse<Page<InterviewResponse>>> getInterviews(
+            @PathVariable Long applicationId,
+            @RequestHeader("X-Auth-User") String requesterEmail,
+            @RequestHeader("X-Auth-Role") String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size);
+
+    @PatchMapping("/interviews/{interviewId}")
+    @Operation(summary = "Update interview status — Recruiter/Admin only")
+    ResponseEntity<ApiResponse<InterviewResponse>> updateInterviewStatus(
+            @PathVariable Long interviewId,
+            @Valid @RequestBody UpdateInterviewStatusRequest request,
+            @RequestHeader("X-Auth-User") String actorEmail,
+            @RequestHeader("X-Auth-Role") String role);
+
+    @GetMapping("/{applicationId}/activity")
+    @Operation(summary = "Get application activity timeline")
+    ResponseEntity<ApiResponse<Page<ApplicationActivityResponse>>> getActivity(
+            @PathVariable Long applicationId,
+            @RequestHeader("X-Auth-User") String requesterEmail,
+            @RequestHeader("X-Auth-Role") String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size);
+
+    @PostMapping("/saved/{jobId}")
+    @Operation(summary = "Save a job — Job Seeker only")
+    ResponseEntity<ApiResponse<SavedJobResponse>> saveJob(
+            @PathVariable Long jobId,
+            @RequestHeader("X-Auth-User") String candidateEmail,
+            @RequestHeader("X-Auth-Role") String role);
+
+    @GetMapping("/saved")
+    @Operation(summary = "Get saved jobs — Job Seeker only")
+    ResponseEntity<ApiResponse<Page<SavedJobResponse>>> getSavedJobs(
+            @RequestHeader("X-Auth-User") String candidateEmail,
+            @RequestHeader("X-Auth-Role") String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size);
+
+    @DeleteMapping("/saved/{jobId}")
+    @Operation(summary = "Remove saved job — Job Seeker only")
+    ResponseEntity<ApiResponse<Void>> removeSavedJob(
+            @PathVariable Long jobId,
+            @RequestHeader("X-Auth-User") String candidateEmail,
+            @RequestHeader("X-Auth-Role") String role);
+
+    @GetMapping("/pipeline/summary")
+    @Operation(summary = "Get recruiter pipeline summary")
+    ResponseEntity<ApiResponse<PipelineSummaryResponse>> getPipelineSummary(
+            @RequestHeader("X-Auth-User") String recruiterEmail,
+            @RequestHeader("X-Auth-Role") String role);
 }

@@ -1,6 +1,7 @@
 package com.zaphire2.userservice.controller;
 
 import com.zaphire2.userservice.dto.UserProfileResponse;
+import com.zaphire2.userservice.dto.UpdateProfileRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,12 @@ public interface UserApi {
     ResponseEntity<UserProfileResponse> getMyProfile(
             @RequestHeader("X-Auth-User") String email,
             @RequestHeader("X-Auth-Role") String role);
+
+    @PatchMapping("/me")
+    @Operation(summary = "Update current logged-in user profile")
+    ResponseEntity<UserProfileResponse> updateMyProfile(
+            @RequestHeader("X-Auth-User") String email,
+            @RequestBody UpdateProfileRequest request);
 
     @DeleteMapping("/{email}")
     @Operation(summary = "Delete user — Admin only")

@@ -14,4 +14,12 @@ public class UserProfileResponse {
     private String name;
     private String email;
     private String role;
+    private String companyName;
+    private String phoneNumber;
+    private String title;
+    private String city;
+    private String bio;
+    private String skills;
+    private Integer yearsOfExperience;
+    private Boolean profileCompleted;
 }

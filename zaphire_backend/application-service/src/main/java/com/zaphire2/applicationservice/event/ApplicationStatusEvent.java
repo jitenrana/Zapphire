@@ -14,6 +14,7 @@ public class ApplicationStatusEvent implements Serializable {
     private String applicantEmail;
     private String applicantName;
     private String jobTitle;
+    private String companyName;
     private String status;
     private String adminRemarks;
 }

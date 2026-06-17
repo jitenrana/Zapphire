@@ -99,6 +99,7 @@ services:
       - "8080:8080"
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - JWT_SECRET=${JWT_SECRET:-zaphireSecretKey12345678901234567890123456789012}
     volumes:
       - ./zaphire_backend/api-gateway/logs:/app/logs
     networks:
@@ -125,6 +126,8 @@ services:
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
+      - JWT_SECRET=${JWT_SECRET:-zaphireSecretKey12345678901234567890123456789012}
+      - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY:-ZapcomAdmin@2026}
     volumes:
       - ./zaphire_backend/user-service/logs:/app/logs
     networks:

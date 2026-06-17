@@ -43,10 +43,13 @@ public class ScreeningResult {
     private Double skillsScore;      // out of 50
 
     @Column(nullable = false)
-    private Double experienceScore;  // out of 30
+    private Double preferredSkillsScore; // out of 15
 
     @Column(nullable = false)
-    private Double keywordsScore;    // out of 20
+    private Double experienceScore;  // out of 20
+
+    @Column(nullable = false)
+    private Double keywordsScore;    // out of 15
 
     @Column(nullable = false)
     private Double totalScore;       // out of 100
@@ -67,6 +70,9 @@ public class ScreeningResult {
 
     @Column(nullable = false)
     private Integer jobRequiredExperience;
+
+    @Column(length = 2000)
+    private String recommendation;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

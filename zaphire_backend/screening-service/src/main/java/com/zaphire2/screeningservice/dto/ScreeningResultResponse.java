@@ -17,6 +17,7 @@ public class ScreeningResultResponse {
     private String resumeUrl;
     private String resumeFileName;
     private Double skillsScore;
+    private Double preferredSkillsScore;
     private Double experienceScore;
     private Double keywordsScore;
     private Double totalScore;
@@ -25,6 +26,7 @@ public class ScreeningResultResponse {
     private Integer extractedExperience;
     private String jobRequiredSkills;
     private Integer jobRequiredExperience;
+    private String recommendation;
     private ScreeningResult.ScreeningStatus screeningStatus;
     private LocalDateTime screenedAt;
 }

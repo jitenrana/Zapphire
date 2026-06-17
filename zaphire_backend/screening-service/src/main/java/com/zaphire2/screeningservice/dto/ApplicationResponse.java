@@ -7,6 +7,8 @@ public class ApplicationResponse {
     private Long id;
     private Long jobId;
     private String jobTitle;
+    private String companyName;
+    private String recruiterEmail;
     private String applicantEmail;
     private String applicantName;
     private String resumeUrl;

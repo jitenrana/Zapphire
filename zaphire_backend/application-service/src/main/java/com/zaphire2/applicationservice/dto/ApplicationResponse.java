@@ -12,6 +12,8 @@ public class ApplicationResponse {
     private Long id;
     private Long jobId;
     private String jobTitle;
+    private String companyName;
+    private String recruiterEmail;
     private String applicantEmail;
     private String applicantName;
     private String mobileNumber;
@@ -30,6 +32,8 @@ public class ApplicationResponse {
     private String coverLetter;
     private ApplicationStatus status;
     private String adminRemarks;
+    private Double screeningScore;
+    private LocalDateTime lastStageChangedAt;
     private LocalDateTime appliedAt;
     private LocalDateTime updatedAt;
 }

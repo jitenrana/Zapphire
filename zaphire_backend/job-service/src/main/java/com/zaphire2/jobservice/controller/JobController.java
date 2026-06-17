@@ -3,6 +3,8 @@ package com.zaphire2.jobservice.controller;
 import com.zaphire2.jobservice.dto.ApiResponse;
 import com.zaphire2.jobservice.dto.JobPostingRequest;
 import com.zaphire2.jobservice.dto.JobPostingResponse;
+import com.zaphire2.jobservice.enums.EmploymentType;
+import com.zaphire2.jobservice.enums.WorkMode;
 import com.zaphire2.jobservice.service.JobService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -101,34 +103,25 @@ public class JobController implements JobApi {
             String location,
             String keyword,
             String department,
+            EmploymentType employmentType,
+            WorkMode workMode,
             int page,
             int size) {
-        log.info("GET /api/jobs/filter location:{} keyword:{} dept:{}",
-                location, keyword, department);
-
-        if (location != null && keyword != null) {
-            return ResponseEntity.ok(ApiResponse.success("Filtered jobs",
-                    jobService.searchByLocationAndKeyword(
-                            location, keyword, page, size)));
-        } else if (location != null) {
-            return ResponseEntity.ok(ApiResponse.success("Jobs by location",
-                    jobService.searchByLocation(location, page, size)));
-        } else if (department != null) {
-            return ResponseEntity.ok(ApiResponse.success("Jobs by department",
-                    jobService.searchByDepartment(department, page, size)));
-        } else {
-            return ResponseEntity.ok(ApiResponse.success("All open jobs",
-                    jobService.getAllOpenJobs(page, size, "createdAt")));
-        }
+        log.info("GET /api/jobs/filter location:{} keyword:{} dept:{} employmentType:{} workMode:{}",
+                location, keyword, department, employmentType, workMode);
+        return ResponseEntity.ok(ApiResponse.success("Filtered jobs",
+                jobService.filterJobs(location, keyword, department,
+                        employmentType, workMode, page, size)));
     }
 
     @Override
     public ResponseEntity<ApiResponse<Page<JobPostingResponse>>> getMyJobs(
             String postedBy,
+            String role,
             int page,
             int size) {
         log.info("GET /api/jobs/my-jobs by:{}", postedBy);
         return ResponseEntity.ok(ApiResponse.success("Your jobs fetched",
-                jobService.getMyPostedJobs(postedBy, page, size)));
+                jobService.getMyPostedJobs(postedBy, role, page, size)));
     }
 }

@@ -1,6 +1,8 @@
 package com.zaphire2.jobservice.entity;
 
 import com.zaphire2.jobservice.enums.JobStatus;
+import com.zaphire2.jobservice.enums.EmploymentType;
+import com.zaphire2.jobservice.enums.WorkMode;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -8,7 +10,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "job_postings", indexes = {
         @Index(name = "idx_job_status", columnList = "status"),
-        @Index(name = "idx_job_created", columnList = "createdAt")
+        @Index(name = "idx_job_created", columnList = "createdAt"),
+        @Index(name = "idx_job_company", columnList = "companyName"),
+        @Index(name = "idx_job_posted_by", columnList = "postedBy")
 })
 @Data
 @Builder
@@ -23,8 +27,14 @@ public class JobPosting {
     @Column(nullable = false)
     private String title;
 
+    @Column(nullable = false, length = 500)
+    private String summary;
+
     @Column(nullable = false, length = 2000)
     private String description;
+
+    @Column(nullable = false)
+    private String companyName;
 
     @Column(nullable = false)
     private String location;
@@ -35,8 +45,37 @@ public class JobPosting {
     @Column(nullable = false)
     private String requiredSkills;
 
+    @Column(length = 1000)
+    private String preferredSkills;
+
     @Column(nullable = false)
     private Integer experienceRequired;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EmploymentType employmentType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WorkMode workMode;
+
+    @Column
+    private Double minSalary;
+
+    @Column
+    private Double maxSalary;
+
+    @Column(nullable = false)
+    private Integer openings;
+
+    @Column
+    private LocalDateTime applicationDeadline;
+
+    @Column(length = 2000)
+    private String benefits;
+
+    @Column(length = 2000)
+    private String interviewProcess;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -57,7 +96,12 @@ public class JobPosting {
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();
-        this.status = JobStatus.OPEN;
+        if (this.status == null) {
+            this.status = JobStatus.OPEN;
+        }
+        if (this.openings == null) {
+            this.openings = 1;
+        }
     }
 
     @PreUpdate

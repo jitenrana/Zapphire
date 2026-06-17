@@ -11,4 +11,6 @@ public class UpdateStatusRequest {
     private ApplicationStatus status;
 
     private String adminRemarks;
+
+    private Double screeningScore;
 }

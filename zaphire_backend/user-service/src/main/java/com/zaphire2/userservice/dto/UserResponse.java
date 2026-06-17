@@ -12,4 +12,8 @@ public class UserResponse {
     private String name;
     private String email;
     private String role;
+    private String companyName;
+    private String title;
+    private String city;
+    private Boolean profileCompleted;
 }

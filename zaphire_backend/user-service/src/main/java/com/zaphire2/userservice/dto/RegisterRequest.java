@@ -23,4 +23,15 @@ public class RegisterRequest {
     // Only required when registering as ADMIN
     private String adminSecretKey;
 
+    private String companyName;
+
+    private String phoneNumber;
+
+    private String title;
+
+    private String city;
+
+    private String skills;
+
+    private Integer yearsOfExperience;
 }
